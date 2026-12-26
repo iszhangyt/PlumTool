@@ -487,3 +487,13 @@ gemini-debug.log
 .coordination/
 
 .idea/
+
+# PlumTool 本地构建产物、外部仓库临时目录与本地注入二进制（保留 config.ini）
+PlumTool-Portable.zip
+UnlockerIsland_Repo/
+PlumTool/Launcher.dll
+PlumTool/Launcher_2.exe
+PlumTool/Plugins/**/*.dll
+PlumTool/Plugins/**/*.disabled
+!PlumTool/Plugins/FuFuPlugin/config.ini
+

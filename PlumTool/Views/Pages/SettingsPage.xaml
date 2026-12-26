@@ -1,0 +1,187 @@
+<Page
+    x:Class="PlumTool.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent"
+    Loaded="OnPageLoaded">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="900" Margin="32,52,32,36">
+            <TextBlock Text="设置" FontSize="26" FontWeight="SemiBold" />
+
+            <!-- 游戏路径与快捷启动 -->
+            <Border CornerRadius="12"
+                    Padding="20"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="游戏目录与快捷方式" FontSize="17" FontWeight="SemiBold" />
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{x:Bind ViewModel.GamePath, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 PlaceholderText="请选择包含 YuanShen.exe 或 GenshinImpact.exe 的目录" />
+                        <Button Grid.Column="1" Content="自动识别" Command="{x:Bind ViewModel.AutoDetectGamePathCommand}" />
+                        <Button Grid.Column="2" Content="手动选择" Command="{x:Bind ViewModel.BrowseGamePathCommand}" />
+                        <Button Grid.Column="3" Content="打开目录" Command="{x:Bind ViewModel.OpenGameFolderCommand}" />
+                    </Grid>
+
+                    <TextBlock Text="{x:Bind ViewModel.GameInfoSummary, Mode=OneWay}"
+                               FontSize="12"
+                               Opacity="0.78" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                        <Button Style="{StaticResource AccentButtonStyle}" Click="OnCreateShortcutClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE71B;" FontSize="14" />
+                                <TextBlock Text="在桌面生成一键注入快捷方式" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 注入执行器与冲突检测 -->
+            <Border CornerRadius="12"
+                    Padding="20"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="注入执行选项" FontSize="17" FontWeight="SemiBold" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="注入执行方式" FontWeight="SemiBold" />
+                            <TextBlock Text="支持内置 Launcher.dll 注入或独立 Launcher_2.exe 注入"
+                                       FontSize="12" Opacity="0.72" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" Width="240" SelectedIndex="{x:Bind ViewModel.InjectionModuleIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="DLL 注入 (Launcher.dll)" />
+                            <ComboBoxItem Content="EXE 注入 (Launcher_2.exe)" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="同名插件 DLL 冲突检测" FontWeight="SemiBold" />
+                            <TextBlock Text="注入前检查 Plugins 下是否存在同名 DLL，防止重复注入冲突"
+                                       FontSize="12" Opacity="0.72" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      IsOn="{x:Bind ViewModel.IsConflictCheckEnabled, Mode=TwoWay}"
+                                      OnContent="开启" OffContent="关闭" MinWidth="0" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="仅检测主插件 DLL 冲突" FontWeight="SemiBold" />
+                            <TextBlock Text="关闭后将检测所有插件目录下的重名 DLL"
+                                       FontSize="12" Opacity="0.72" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      IsEnabled="{x:Bind ViewModel.IsConflictCheckEnabled, Mode=OneWay}"
+                                      IsOn="{x:Bind ViewModel.IsConflictMainDllOnly, Mode=TwoWay}"
+                                      OnContent="开启" OffContent="关闭" MinWidth="0" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 主题与主页壁纸 -->
+            <Border CornerRadius="12"
+                    Padding="20"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="外观与主页壁纸" FontSize="17" FontWeight="SemiBold" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="应用主题" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <ComboBox Grid.Column="1" Width="200" SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="跟随系统" />
+                            <ComboBoxItem Content="浅色模式" />
+                            <ComboBoxItem Content="深色模式" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="主页壁纸来源" FontWeight="SemiBold" />
+                            <TextBlock Text="自动直连米哈游 / HoYoVerse 官方接口同步最新静态壁纸，或使用本地图片"
+                                       FontSize="12" Opacity="0.72" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <ComboBox Width="200" SelectedIndex="{x:Bind ViewModel.BackgroundSourceIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="官方最新壁纸（国服）" />
+                                <ComboBoxItem Content="官方最新壁纸（国际服）" />
+                                <ComboBoxItem Content="本地静态图片" />
+                            </ComboBox>
+                            <Button Content="刷新壁纸" Command="{x:Bind ViewModel.RefreshWallpaperCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnSpacing="10"
+                          Visibility="{x:Bind ViewModel.IsCustomBackgroundSelected, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{x:Bind ViewModel.CustomBackgroundPath, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 PlaceholderText="请选择本地静态图片（PNG / JPG / WEBP）" />
+                        <Button Grid.Column="1" Content="选择本地图片" Command="{x:Bind ViewModel.BrowseCustomBackgroundCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 本地目录与版本 -->
+            <Border CornerRadius="12"
+                    Padding="20"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="本地目录与信息" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Bind ViewModel.AppVersionText}" FontSize="13" Opacity="0.85" />
+                    <TextBlock Text="纯本地离线精简版：无远程遥测、无签名校验、无第三方服务器依赖。"
+                               FontSize="12" Opacity="0.7" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                        <Button Content="打开插件目录 (Plugins)" Command="{x:Bind ViewModel.OpenPluginsFolderCommand}" />
+                        <Button Content="打开配置与预设目录" Command="{x:Bind ViewModel.OpenDataFolderCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

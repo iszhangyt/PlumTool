@@ -1,0 +1,105 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="..\Version.props" />
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>PlumTool</AssemblyName>
+        <RootNamespace>PlumTool</RootNamespace>
+        <DefaultLanguage>zh-CN</DefaultLanguage>
+        <TargetFramework>net8.0-windows10.0.26100.0</TargetFramework>
+        <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+        <ApplicationIcon>Assets/WindowIcon.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <Platforms>x86;x64;arm64</Platforms>
+        <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+        <PublishProfile>Properties\PublishProfiles\win-$(Platform).pubxml</PublishProfile>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>preview</LangVersion>
+        <UseWinUI>true</UseWinUI>
+        <NoWarn>$(NoWarn);MVVMTK0045;MVVMTK0049</NoWarn>
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <EnableMsixTooling>true</EnableMsixTooling>
+        <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+        <StartupObject>PlumTool.Program</StartupObject>
+        <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+        <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+        <SatelliteResourceLanguages>zh-CN</SatelliteResourceLanguages>
+        <Copyright>Copyright © PlumTool</Copyright>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Manifest Include="$(ApplicationManifest)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.2.0" />
+        <PackageReference Include="SharpCompress" Version="0.50.5" />
+        <PackageReference Include="WinUIEx" Version="2.9.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="Strings\zh-CN\Resources.resw" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="appsettings.json">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="Plugins\**\*" Exclude="Plugins\FuFuPlugin\config.ini">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
+        <Content Include="Assets\HelpGifs\**\*">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Assets\bg.png" LogicalName="PlumTool.Assets.bg.png" />
+    </ItemGroup>
+
+    <Target Name="GenerateVersionedContent" BeforeTargets="AssignTargetPaths">
+        <ItemGroup>
+            <_VersionedFile Include="Plugins\FuFuPlugin\config.ini" />
+        </ItemGroup>
+        <WriteLinesToFile File="$(IntermediateOutputPath)Versioned\%(_VersionedFile.Identity)"
+                          Lines="$([System.IO.File]::ReadAllText('%(_VersionedFile.FullPath)').Replace('@LauncherVersion@', '$(Version)').TrimEnd())"
+                          Encoding="UTF-8" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <Content Include="$(IntermediateOutputPath)Versioned\%(_VersionedFile.Identity)"
+                     Link="%(_VersionedFile.Identity)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+            <FileWrites Include="$(IntermediateOutputPath)Versioned\%(_VersionedFile.Identity)" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="RemoveUnwantedRuntimesFolders" AfterTargets="Build;Publish" Condition="Exists('$(OutDir)runtimes')">
+        <ItemGroup>
+            <AllRuntimeDirs Include="$([System.IO.Directory]::GetDirectories('$(OutDir)runtimes'))" />
+            <WinRuntimeDirs Include="$([System.IO.Directory]::GetDirectories('$(OutDir)runtimes', 'win*'))" />
+            <RuntimeDirsToDelete Include="@(AllRuntimeDirs)" Exclude="@(WinRuntimeDirs)" />
+        </ItemGroup>
+        <RemoveDir Directories="@(RuntimeDirsToDelete)" />
+    </Target>
+
+    <!-- 清理 WindowsAppSDK 自带复制的多余系统语言 .mui 目录，仅保留 zh-CN -->
+    <Target Name="RemoveUnwantedLocaleFolders" AfterTargets="Build;Publish" Condition="Exists('$(OutDir)')">
+        <ItemGroup>
+            <_NonZhLocaleMui Include="$(OutDir)*\*.mui;$(OutDir)*\*.resources.dll"
+                             Exclude="$(OutDir)zh-CN\**\*;$(OutDir)Assets\**\*;$(OutDir)Plugins\**\*;$(OutDir)Strings\**\*;$(OutDir)Styles\**\*;$(OutDir)Views\**\*;$(OutDir)runtimes\**\*;$(OutDir)Microsoft.UI.Xaml\**\*" />
+            <_LocaleDirsToDelete Include="@(_NonZhLocaleMui->'%(RootDir)%(Directory)'->Distinct())" />
+        </ItemGroup>
+        <RemoveDir Directories="@(_LocaleDirsToDelete)" Condition="'@(_LocaleDirsToDelete)' != ''" />
+    </Target>
+</Project>

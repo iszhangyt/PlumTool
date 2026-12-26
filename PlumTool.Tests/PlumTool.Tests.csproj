@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net8.0-windows</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\PlumTool\Contracts\Services\ILocalSettingsService.cs" Link="ILocalSettingsService.cs" />
+        <Compile Include="..\PlumTool\Helpers\AppPaths.cs" Link="AppPaths.cs" />
+        <Compile Include="..\PlumTool\Helpers\DebugLog.cs" Link="DebugLog.cs" />
+        <Compile Include="..\PlumTool\Helpers\FileLockHelper.cs" Link="FileLockHelper.cs" />
+        <Compile Include="..\PlumTool\Helpers\IniFile.cs" Link="IniFile.cs" />
+        <Compile Include="..\PlumTool\Helpers\PluginInjectionResolver.cs" Link="PluginInjectionResolver.cs" />
+        <Compile Include="..\PlumTool\Helpers\ResourceExtensions.cs" Link="ResourceExtensions.cs" />
+        <Compile Include="..\PlumTool\Helpers\ShortcutArgumentBuilder.cs" Link="ShortcutArgumentBuilder.cs" />
+        <Compile Include="..\PlumTool\Services\App\LocalSettingsService.cs" Link="LocalSettingsService.cs" />
+        <Compile Include="..\PlumTool\Services\Game\GameLauncherService.CommandLine.cs" Link="GameLauncherService.CommandLine.cs" />
+        <Compile Include="..\PlumTool\Services\Plugins\PluginConflictSettings.cs" Link="PluginConflictSettings.cs" />
+        <Compile Include="..\PlumTool\Services\Plugins\PluginInjectionGuard.cs" Link="PluginInjectionGuard.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+        <PackageReference Include="xunit" Version="2.9.2" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    </ItemGroup>
+</Project>

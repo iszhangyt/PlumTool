@@ -165,7 +165,129 @@
                 </StackPanel>
             </Border>
 
-            <!-- 本地目录与版本 -->
+            <!-- 应用内无损更新 -->
+            <Border CornerRadius="12"
+                    Padding="20"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="应用更新" FontSize="17" FontWeight="SemiBold" />
+                            <TextBlock Text="更新时自动保留所有第三方插件、预设与全局设置，并智能合并主插件 config.ini"
+                                       FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   Text="{x:Bind ViewModel.AppVersionText}"
+                                   FontSize="13"
+                                   Opacity="0.85"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="启动时后台静默检查更新" FontWeight="SemiBold" />
+                            <TextBlock Text="不阻塞软件启动，检测到新版本后仅在右上角弹出轻提示"
+                                       FontSize="12" Opacity="0.72" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      IsOn="{x:Bind ViewModel.AutoCheckUpdateOnStartup, Mode=TwoWay}"
+                                      OnContent="开启" OffContent="关闭" MinWidth="0" />
+                    </Grid>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="GitHub 下载加速镜像前缀（可选）" FontWeight="SemiBold" />
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{x:Bind ViewModel.GitHubMirrorPrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                     PlaceholderText="留空直连 GitHub；如需加速可填如 https://gh-proxy.org/" />
+                            <Button Grid.Column="1"
+                                    Content="保存"
+                                    IsEnabled="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                    Command="{x:Bind ViewModel.SaveMirrorPrefixCommand}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock Text="{x:Bind ViewModel.UpdateStatusText, Mode=OneWay}"
+                               FontSize="13"
+                               Opacity="0.88"
+                               TextWrapping="Wrap" />
+
+                    <!-- Release 更新日志预览 -->
+                    <Border CornerRadius="8"
+                            Padding="12"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Visibility="{x:Bind ViewModel.HasReleaseNotes, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                            <TextBlock Text="{x:Bind ViewModel.ReleaseNotesText, Mode=OneWay}"
+                                       FontSize="12"
+                                       Opacity="0.85"
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True" />
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- 下载与解压合并进度 -->
+                    <StackPanel Spacing="6"
+                                Visibility="{x:Bind ViewModel.IsApplyingUpdate, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ProgressBar Minimum="0"
+                                     Maximum="100"
+                                     Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}"
+                                     IsIndeterminate="{x:Bind ViewModel.IsProgressIndeterminate, Mode=OneWay}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind ViewModel.DownloadProgressText, Mode=OneWay}"
+                                       FontSize="12"
+                                       Opacity="0.8"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="取消"
+                                    Command="{x:Bind ViewModel.CancelUpdateCommand}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2,0,0">
+                        <Button Content="检查更新"
+                                IsEnabled="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                Command="{x:Bind ViewModel.CheckForUpdateCommand}" />
+
+                        <Button Style="{StaticResource AccentButtonStyle}"
+                                Click="OnDownloadAndApplyUpdateClick"
+                                IsEnabled="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                Visibility="{x:Bind ViewModel.CanDownloadUpdate, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE896;" FontSize="14" />
+                                <TextBlock Text="立即下载并更新" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Content="从本地 ZIP 无损更新"
+                                IsEnabled="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                Click="OnPickLocalZipUpdateClick" />
+
+                        <Button Content="打开 Releases 页面"
+                                Command="{x:Bind ViewModel.OpenReleasesPageCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 本地目录与信息 -->
             <Border CornerRadius="12"
                     Padding="20"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -174,7 +296,7 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="本地目录与信息" FontSize="17" FontWeight="SemiBold" />
                     <TextBlock Text="{x:Bind ViewModel.AppVersionText}" FontSize="13" Opacity="0.85" />
-                    <TextBlock Text="纯本地离线精简版：无远程遥测、无签名校验、无第三方服务器依赖。"
+                    <TextBlock Text="纯本地精简版：无第三方服务器依赖、无遥测上报、无签名校验。"
                                FontSize="12" Opacity="0.7" />
                     <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
                         <Button Content="打开插件目录 (Plugins)" Command="{x:Bind ViewModel.OpenPluginsFolderCommand}" />

@@ -16,8 +16,10 @@ public partial class PluginSettingsViewModel
         var presets = new List<PresetModel>();
         var notifications = new List<NotificationMessage>();
         var directory = request.PresetsDirectory;
-        var includeLegacyMain = true;
-        var pluginFolder = PluginInjectionResolver.MainPluginFolderName;
+        var includeLegacyMain = request.IsMainPlugin;
+        var pluginFolder = string.IsNullOrWhiteSpace(request.PluginFolderName)
+            ? PluginInjectionResolver.MainPluginFolderName
+            : request.PluginFolderName;
         try
         {
             Directory.CreateDirectory(directory);

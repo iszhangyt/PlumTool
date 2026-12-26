@@ -1,5 +1,5 @@
 /*
- * 主注入插件状态与路径管理（纯本地，无轻量化/版本限制/远程约束耦合）
+ * 多插件目标发现、状态与路径管理（支持在注入设置页直接切换编辑任意已安装插件）
  */
 
 using CommunityToolkit.Mvvm.Messaging;
@@ -10,21 +10,182 @@ namespace PlumTool.ViewModels;
 
 public partial class PluginSettingsViewModel
 {
-    private static string GetMainPluginFolderName() => PluginInjectionResolver.MainPluginFolderName;
-
-    private static string GetMainPluginDirectory() =>
-        Path.Combine(AppPaths.PluginsDir, PluginInjectionResolver.MainPluginFolderName);
-
-    private static string GetMainPluginEnabledPath() =>
-        Path.Combine(GetMainPluginDirectory(), PluginInjectionResolver.MainPluginDllName);
-
-    private static string GetMainPluginDisabledPath()
+    public void RefreshAvailablePlugins(string? preferredFolderName = null)
     {
-        var dir = GetMainPluginDirectory();
-        var dllDisabled = Path.Combine(dir, PluginInjectionResolver.MainPluginDllName + ".disabled");
+        var previousFolder = preferredFolderName ?? SelectedPlugin?.FolderName;
+        var discovered = ScanAvailablePluginTargets();
+
+        _isRefreshingTargets = true;
+        try
+        {
+            AvailablePlugins.Clear();
+            foreach (var item in discovered)
+            {
+                AvailablePlugins.Add(item);
+            }
+
+            PluginTargetItem? target = null;
+            if (!string.IsNullOrWhiteSpace(previousFolder))
+            {
+                target = AvailablePlugins.FirstOrDefault(p =>
+                    p.FolderName.Equals(previousFolder, StringComparison.OrdinalIgnoreCase));
+            }
+
+            target ??= AvailablePlugins.FirstOrDefault();
+            SelectedPlugin = target;
+            SelectedPluginIndex = target != null ? AvailablePlugins.IndexOf(target) : 0;
+        }
+        finally
+        {
+            _isRefreshingTargets = false;
+        }
+    }
+
+    private static List<PluginTargetItem> ScanAvailablePluginTargets()
+    {
+        var list = new List<PluginTargetItem>();
+        var pluginsRoot = AppPaths.PluginsDir;
+        Directory.CreateDirectory(pluginsRoot);
+
+        // 优先确保主插件目录排在第一位
+        var mainDir = Path.Combine(pluginsRoot, PluginInjectionResolver.MainPluginFolderName);
+        list.Add(BuildPluginTarget(mainDir, isMainPlugin: true));
+
+        try
+        {
+            foreach (var dir in Directory.GetDirectories(pluginsRoot).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+            {
+                var folderName = Path.GetFileName(dir);
+                if (folderName.Equals(PluginInjectionResolver.MainPluginFolderName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var hasIni = File.Exists(Path.Combine(dir, "config.ini")) ||
+                             Directory.EnumerateFiles(dir, "*.ini", SearchOption.TopDirectoryOnly).Any();
+                if (!hasIni) continue;
+
+                list.Add(BuildPluginTarget(dir, isMainPlugin: false));
+            }
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Info("PluginSettingsViewModel", $"扫描 Plugins 目录失败: {ex.Message}");
+        }
+
+        return list;
+    }
+
+    private static PluginTargetItem BuildPluginTarget(string dirPath, bool isMainPlugin)
+    {
+        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(dirPath));
+        var iniPath = Path.Combine(dirPath, "config.ini");
+        if (!File.Exists(iniPath) && Directory.Exists(dirPath))
+        {
+            iniPath = Directory.EnumerateFiles(dirPath, "*.ini", SearchOption.TopDirectoryOnly).FirstOrDefault()
+                      ?? iniPath;
+        }
+
+        var displayName = isMainPlugin ? "主注入插件 (FuFuPlugin)" : folderName;
+        var dllFileName = isMainPlugin ? PluginInjectionResolver.MainPluginDllName : string.Empty;
+
+        if (File.Exists(iniPath))
+        {
+            try
+            {
+                var data = new IniFile(iniPath).ReadAll();
+                if (data.TryGetValue("General", out var general))
+                {
+                    if (general.TryGetValue("Name", out var iniName) && !string.IsNullOrWhiteSpace(iniName))
+                    {
+                        displayName = isMainPlugin ? $"{iniName.Trim()} (主插件)" : iniName.Trim();
+                    }
+
+                    if (general.TryGetValue("File", out var fileVal) && !string.IsNullOrWhiteSpace(fileVal))
+                    {
+                        dllFileName = Path.GetFileName(fileVal.Trim());
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(dllFileName) && Directory.Exists(dirPath))
+        {
+            var existingDll = Directory.EnumerateFiles(dirPath, "*.dll", SearchOption.TopDirectoryOnly).FirstOrDefault();
+            if (!string.IsNullOrEmpty(existingDll))
+            {
+                dllFileName = Path.GetFileName(existingDll);
+            }
+            else
+            {
+                var existingDisabled = Directory.EnumerateFiles(dirPath, "*.dll.disabled", SearchOption.TopDirectoryOnly).FirstOrDefault()
+                                       ?? Directory.EnumerateFiles(dirPath, "*.disabled", SearchOption.TopDirectoryOnly).FirstOrDefault();
+                if (!string.IsNullOrEmpty(existingDisabled))
+                {
+                    var name = Path.GetFileName(existingDisabled);
+                    dllFileName = name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                        ? name[..^".disabled".Length]
+                        : name;
+                    if (!dllFileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        dllFileName += ".dll";
+                    }
+                }
+            }
+        }
+
+        return new PluginTargetItem(folderName, displayName, dirPath, iniPath, dllFileName, isMainPlugin);
+    }
+
+    private string GetCurrentPluginFolderName() =>
+        SelectedPlugin?.FolderName ?? PluginInjectionResolver.MainPluginFolderName;
+
+    private string GetMainPluginFolderName() => GetCurrentPluginFolderName();
+
+    public string GetCurrentPluginDirectory() =>
+        SelectedPlugin?.DirectoryPath ?? Path.Combine(AppPaths.PluginsDir, PluginInjectionResolver.MainPluginFolderName);
+
+    private string GetCurrentPluginEnabledPath()
+    {
+        var dir = GetCurrentPluginDirectory();
+        var dllName = SelectedPlugin?.DllFileName;
+        if (!string.IsNullOrWhiteSpace(dllName))
+        {
+            return Path.Combine(dir, dllName);
+        }
+
+        if (Directory.Exists(dir))
+        {
+            var found = Directory.EnumerateFiles(dir, "*.dll", SearchOption.TopDirectoryOnly).FirstOrDefault();
+            if (!string.IsNullOrEmpty(found)) return found;
+        }
+
+        return Path.Combine(dir, PluginInjectionResolver.MainPluginDllName);
+    }
+
+    private string GetCurrentPluginDisabledPath()
+    {
+        var dir = GetCurrentPluginDirectory();
+        var enabledPath = GetCurrentPluginEnabledPath();
+        var dllDisabled = enabledPath + ".disabled";
         if (File.Exists(dllDisabled)) return dllDisabled;
 
-        return Path.Combine(dir, PluginInjectionResolver.MainPluginDisabledName);
+        if (SelectedPlugin == null || SelectedPlugin.IsMainPlugin)
+        {
+            var legacyDisabled = Path.Combine(dir, PluginInjectionResolver.MainPluginDisabledName);
+            if (File.Exists(legacyDisabled)) return legacyDisabled;
+        }
+
+        if (Directory.Exists(dir))
+        {
+            var anyDisabled = Directory.EnumerateFiles(dir, "*.disabled", SearchOption.TopDirectoryOnly).FirstOrDefault();
+            if (!string.IsNullOrEmpty(anyDisabled)) return anyDisabled;
+        }
+
+        return dllDisabled;
     }
 
     private bool _isMainPluginEnabled;
@@ -48,22 +209,29 @@ public partial class PluginSettingsViewModel
 
     public bool IsSettingsInteractable => (!_deferConfigurationLoading || IsConfigurationReady) && _isMainPluginEnabled;
 
-    public string OverlayWarningText =>
-        IsMainPluginDllMissing()
-            ? $"未在 Plugins\\{PluginInjectionResolver.MainPluginFolderName} 目录中找到 {PluginInjectionResolver.MainPluginDllName}，请放置主插件文件后再启用。"
-            : "主插件当前已禁用，请在右上角功能菜单中开启主插件。";
+    public string OverlayWarningText
+    {
+        get
+        {
+            var folder = GetCurrentPluginFolderName();
+            var dllName = Path.GetFileName(GetCurrentPluginEnabledPath());
+            return IsMainPluginDllMissing()
+                ? $"未在 Plugins\\{folder} 目录中找到 {dllName}，请放置插件文件后再启用。"
+                : $"当前插件（{SelectedPluginComboLabel}）已禁用，请在右上角功能菜单中开启。";
+        }
+    }
 
     private void CheckPluginStates()
     {
-        var mainEnabledPath = GetMainPluginEnabledPath();
-        var mainDisabledPath = GetMainPluginDisabledPath();
+        var enabledPath = GetCurrentPluginEnabledPath();
+        var disabledPath = GetCurrentPluginDisabledPath();
 
-        if (File.Exists(mainEnabledPath) && File.Exists(mainDisabledPath))
+        if (File.Exists(enabledPath) && File.Exists(disabledPath))
         {
-            try { File.Delete(mainDisabledPath); } catch { }
+            try { File.Delete(disabledPath); } catch { }
         }
 
-        _isMainPluginEnabled = File.Exists(mainEnabledPath);
+        _isMainPluginEnabled = File.Exists(enabledPath);
         OnPropertyChanged(nameof(IsMainPluginEnabled));
         RefreshUIState();
     }
@@ -74,18 +242,18 @@ public partial class PluginSettingsViewModel
         {
             OnPropertyChanged(nameof(IsMainPluginEnabled));
             WeakReferenceMessenger.Default.Send(new NotificationMessage(
-                "未找到主插件 DLL",
-                $"请先将 {PluginInjectionResolver.MainPluginDllName} 放入 Plugins\\{PluginInjectionResolver.MainPluginFolderName} 目录。",
+                "未找到插件 DLL",
+                $"请先将 {Path.GetFileName(GetCurrentPluginEnabledPath())} 放入 Plugins\\{GetCurrentPluginFolderName()} 目录。",
                 NotificationType.Error,
                 6000));
             return;
         }
 
-        var mainDir = GetMainPluginDirectory();
-        var enabledPath = GetMainPluginEnabledPath();
-        var disabledPath = GetMainPluginDisabledPath();
+        var dir = GetCurrentPluginDirectory();
+        var enabledPath = GetCurrentPluginEnabledPath();
+        var disabledPath = GetCurrentPluginDisabledPath();
 
-        Directory.CreateDirectory(mainDir);
+        Directory.CreateDirectory(dir);
 
         try
         {
@@ -136,13 +304,13 @@ public partial class PluginSettingsViewModel
 
     private void UpdatePaths()
     {
-        var subDir = GetMainPluginFolderName();
-        _pluginDir = GetMainPluginDirectory();
-        _iniPath = Path.Combine(_pluginDir, "config.ini");
+        var subDir = GetCurrentPluginFolderName();
+        _pluginDir = GetCurrentPluginDirectory();
+        _iniPath = SelectedPlugin?.IniPath ?? Path.Combine(_pluginDir, "config.ini");
 
-        var mainEnabledPath = GetMainPluginEnabledPath();
-        var mainDisabledPath = GetMainPluginDisabledPath();
-        _dllPath = File.Exists(mainDisabledPath) ? mainDisabledPath : mainEnabledPath;
+        var enabledPath = GetCurrentPluginEnabledPath();
+        var disabledPath = GetCurrentPluginDisabledPath();
+        _dllPath = File.Exists(disabledPath) ? disabledPath : enabledPath;
 
         _presetsDir = PluginPresetStorage.GetDirectory(subDir);
         _iniFile = new IniFile(_iniPath);
@@ -162,7 +330,7 @@ public partial class PluginSettingsViewModel
     }
 
     public bool IsMainPluginDllMissing() =>
-        !File.Exists(GetMainPluginEnabledPath()) && !File.Exists(GetMainPluginDisabledPath());
+        !File.Exists(GetCurrentPluginEnabledPath()) && !File.Exists(GetCurrentPluginDisabledPath());
 
     public bool IsPluginCorrupted()
     {

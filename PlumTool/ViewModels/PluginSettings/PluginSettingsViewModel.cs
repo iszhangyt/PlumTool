@@ -11,6 +11,14 @@ using PlumTool.Services;
 
 namespace PlumTool.ViewModels;
 
+public sealed record PluginTargetItem(
+    string FolderName,
+    string DisplayName,
+    string DirectoryPath,
+    string IniPath,
+    string DllFileName,
+    bool IsMainPlugin);
+
 public partial class PluginSettingsViewModel : ObservableObject
 {
     private string _iniPath;
@@ -19,15 +27,27 @@ public partial class PluginSettingsViewModel : ObservableObject
     private string _dllPath;
     private IniFile _iniFile;
     private bool _useKeyListInput = true;
+    private bool _isRefreshingTargets;
+
+    public ObservableCollection<PluginTargetItem> AvailablePlugins { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedPluginComboLabel))]
+    [NotifyPropertyChangedFor(nameof(PluginToggleLabel))]
+    private PluginTargetItem? selectedPlugin;
 
     [ObservableProperty]
     private int selectedPluginIndex = 0;
 
     public bool IsLightweightMode => false;
 
-    public string SelectedPluginComboLabel => "主注入插件 (FuFuPlugin)";
+    public string SelectedPluginComboLabel =>
+        SelectedPlugin?.DisplayName ?? "主注入插件 (FuFuPlugin)";
 
-    public string PluginToggleLabel => "启用主插件";
+    public string PluginToggleLabel =>
+        SelectedPlugin == null || SelectedPlugin.IsMainPlugin
+            ? "启用主插件"
+            : $"启用插件 ({SelectedPlugin.DisplayName})";
 
     [ObservableProperty] private string pluginName;
 
@@ -79,9 +99,27 @@ public partial class PluginSettingsViewModel : ObservableObject
     private Dictionary<string, List<string>> _pinnedSections = new(StringComparer.OrdinalIgnoreCase);
 
 
+    partial void OnSelectedPluginChanged(PluginTargetItem? value)
+    {
+        if (_isRefreshingTargets || value == null) return;
+
+        var idx = AvailablePlugins.IndexOf(value);
+        if (idx >= 0 && selectedPluginIndex != idx)
+        {
+            selectedPluginIndex = idx;
+            OnPropertyChanged(nameof(SelectedPluginIndex));
+        }
+
+        ReloadConfigurationForCurrentTarget("switching plugin target");
+    }
+
     partial void OnSelectedPluginIndexChanged(int value)
     {
-        ReloadConfigurationForCurrentTarget("switching target");
+        if (_isRefreshingTargets) return;
+        if (value >= 0 && value < AvailablePlugins.Count && !ReferenceEquals(SelectedPlugin, AvailablePlugins[value]))
+        {
+            SelectedPlugin = AvailablePlugins[value];
+        }
     }
 
     private void ReloadConfigurationForCurrentTarget(string reason)
@@ -111,6 +149,7 @@ public partial class PluginSettingsViewModel : ObservableObject
             new PluginSettingsGroup(Settings, PinnedSettings)
         };
         PinnedSettings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(PinnedSettingsVisibility));
+        RefreshAvailablePlugins();
         CheckPluginStates();
         UpdatePaths();
         if (_deferConfigurationLoading)

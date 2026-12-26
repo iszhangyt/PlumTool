@@ -135,7 +135,7 @@ public partial class PluginSettingsViewModel
 
     private string ResolveLocalizedSettingName(string sectionKey, string iniName)
     {
-        if (SelectedPluginIndex != 0)
+        if (!(SelectedPlugin?.IsMainPlugin ?? true))
         {
             return iniName;
         }

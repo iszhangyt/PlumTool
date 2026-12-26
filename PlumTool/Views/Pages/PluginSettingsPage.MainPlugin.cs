@@ -1,10 +1,9 @@
 /*
- * 注入设置页：主插件文件监控与启停开关（纯本地模式，已移除在线下载与远程约束）
+ * 注入设置页：动态监控当前选中插件目录与启停开关
  */
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using PlumTool.Helpers;
 
 namespace PlumTool.Views;
 
@@ -32,12 +31,12 @@ public sealed partial class PluginSettingsPage
     {
         if (_mainPluginWatcher != null) return;
 
-        var mainPluginDir = Path.Combine(AppPaths.PluginsDir, PluginInjectionResolver.MainPluginFolderName);
-        Directory.CreateDirectory(mainPluginDir);
+        var pluginDir = ViewModel.GetCurrentPluginDirectory();
+        Directory.CreateDirectory(pluginDir);
 
-        _mainPluginWatcher = new FileSystemWatcher(mainPluginDir)
+        _mainPluginWatcher = new FileSystemWatcher(pluginDir)
         {
-            Filter = "FufuLauncher.UnlockerIsland.*",
+            Filter = "*.*",
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite,
             EnableRaisingEvents = true
         };
@@ -48,8 +47,22 @@ public sealed partial class PluginSettingsPage
         _mainPluginWatcher.Changed += OnMainPluginFileChanged;
     }
 
+    private void RestartMainPluginWatcher()
+    {
+        _mainPluginWatcher?.Dispose();
+        _mainPluginWatcher = null;
+        StartMainPluginWatcher();
+    }
+
     private void OnMainPluginFileChanged(object sender, FileSystemEventArgs e)
     {
+        var ext = Path.GetExtension(e.Name ?? string.Empty);
+        if (!ext.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".disabled", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         DispatcherQueue.TryEnqueue(() =>
         {
             if (IsLoaded)

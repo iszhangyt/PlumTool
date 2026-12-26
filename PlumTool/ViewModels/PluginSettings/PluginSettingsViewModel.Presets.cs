@@ -36,6 +36,7 @@ public partial class PluginSettingsViewModel
     private void ManagePresets(Dictionary<string, Dictionary<string, string>> currentIniData)
     {
         var request = new ConfigurationLoadRequest(_iniFile, _iniPath, _dllPath, _presetsDir,
+            GetCurrentPluginFolderName(), SelectedPlugin?.IsMainPlugin ?? true,
             SelectedPluginIndex, IsLightweightMode, _isDevFeaturesEnabled, IsAutoCreatePresetEnabled);
         PresetLoadResult result;
         ConfigurationPreparationGate.Wait();
@@ -66,7 +67,7 @@ public partial class PluginSettingsViewModel
     {
         try
         {
-            var includeLegacyMain = SelectedPluginIndex == 0 && !IsLightweightMode;
+            var includeLegacyMain = SelectedPlugin?.IsMainPlugin ?? true;
             foreach (var file in PluginPresetStorage.EnumerateFiles(_presetsDir, includeLegacyMain).ToArray())
             {
                 File.Delete(file);

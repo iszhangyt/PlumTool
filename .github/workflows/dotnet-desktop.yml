@@ -2,8 +2,17 @@ name: Build PlumTool
 
 on:
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '可选：自定义 Release Tag 名称（留空则自动使用 v<版本号>-build.<构建号>）'
+        required: false
+        default: ''
   push:
-    branches: [ main, master ]
+    tags:
+      - '*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -111,15 +120,35 @@ jobs:
             Write-Host "Copied $($found.FullName) -> $($item.Dest)"
         }
 
-    - name: Package PlumTool Portable ZIP
+    - name: Upload PlumTool Portable Artifact (No Nested ZIP)
+      uses: actions/upload-artifact@v4
+      with:
+        name: PlumTool-Portable
+        path: ${{ env.OUTPUT_DIR }}
+
+    - name: Package Single-Layer ZIP for Release
       shell: pwsh
       run: |
         $outputDir = "${{ env.OUTPUT_DIR }}"
         Compress-Archive -Path "$outputDir\*" -DestinationPath "PlumTool-Portable.zip" -Force
-        Get-Item "PlumTool-Portable.zip" | Select-Object Name, Length
 
-    - name: Upload PlumTool Portable Artifact
-      uses: actions/upload-artifact@v4
+        # 解析 Release Tag：推 Tag 时使用当前 Tag；手动触发时优先使用输入值，否则按版本号自动生成
+        if ("${{ github.ref_type }}" -eq "tag") {
+            $releaseTag = "${{ github.ref_name }}"
+        } elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.tag_name }}")) {
+            $releaseTag = "${{ github.event.inputs.tag_name }}".Trim()
+        } else {
+            [xml]$vp = Get-Content "Version.props"
+            $ver = $vp.Project.PropertyGroup.LauncherVersion
+            $releaseTag = "v$ver-build.${{ github.run_number }}"
+        }
+        Write-Host "Resolved Release Tag: $releaseTag"
+        Write-Output "RELEASE_TAG=$releaseTag" >> $env:GITHUB_ENV
+
+    - name: Publish GitHub Release
+      uses: softprops/action-gh-release@v2
       with:
-        name: PlumTool-Portable
-        path: PlumTool-Portable.zip
+        tag_name: ${{ env.RELEASE_TAG }}
+        name: PlumTool ${{ env.RELEASE_TAG }}
+        generate_release_notes: true
+        files: PlumTool-Portable.zip

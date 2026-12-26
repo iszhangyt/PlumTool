@@ -35,6 +35,7 @@ public sealed partial class PluginSettingsPage : Page
         EntranceStoryboard.Begin();
         ResetSettingEntranceAnimations(true);
         InitializeConfigurationChrome();
+        ViewModel.RefreshAvailablePlugins();
         ViewModel.ActivateConfigurationLoading();
         StartMainPluginWatcher();
 
@@ -110,6 +111,10 @@ public sealed partial class PluginSettingsPage : Page
         else if (e.PropertyName == nameof(ViewModel.SelectionBarVisibility))
         {
             UpdateBatchBarVisibility();
+        }
+        else if (e.PropertyName == nameof(ViewModel.SelectedPlugin))
+        {
+            RestartMainPluginWatcher();
         }
     }
 

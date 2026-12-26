@@ -13,9 +13,11 @@
         <Compile Include="..\PlumTool\Helpers\DebugLog.cs" Link="DebugLog.cs" />
         <Compile Include="..\PlumTool\Helpers\FileLockHelper.cs" Link="FileLockHelper.cs" />
         <Compile Include="..\PlumTool\Helpers\IniFile.cs" Link="IniFile.cs" />
+        <Compile Include="..\PlumTool\Helpers\PluginConfigMerger.cs" Link="PluginConfigMerger.cs" />
         <Compile Include="..\PlumTool\Helpers\PluginInjectionResolver.cs" Link="PluginInjectionResolver.cs" />
         <Compile Include="..\PlumTool\Helpers\ResourceExtensions.cs" Link="ResourceExtensions.cs" />
         <Compile Include="..\PlumTool\Helpers\ShortcutArgumentBuilder.cs" Link="ShortcutArgumentBuilder.cs" />
+        <Compile Include="..\PlumTool\Helpers\UpdateVersionHelper.cs" Link="UpdateVersionHelper.cs" />
         <Compile Include="..\PlumTool\Services\App\LocalSettingsService.cs" Link="LocalSettingsService.cs" />
         <Compile Include="..\PlumTool\Services\Game\GameLauncherService.CommandLine.cs" Link="GameLauncherService.CommandLine.cs" />
         <Compile Include="..\PlumTool\Services\Plugins\PluginConflictSettings.cs" Link="PluginConflictSettings.cs" />

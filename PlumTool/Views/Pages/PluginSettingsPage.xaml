@@ -349,8 +349,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <TextBlock Text="注入配置" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Text="{x:Bind ViewModel.SelectedPluginComboLabel, Mode=OneWay}"
-                               FontSize="13" Opacity="0.7" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{x:Bind ViewModel.AvailablePlugins, Mode=OneWay}"
+                              SelectedItem="{x:Bind ViewModel.SelectedPlugin, Mode=TwoWay}"
+                              DisplayMemberPath="DisplayName"
+                              MinWidth="220"
+                              VerticalAlignment="Center" />
                 </StackPanel>
                 <Button x:Name="SettingsFunctionsButton" Grid.Column="1"
                         Content="{helpers:Loc Key=FunctionsMenuBtn}" VerticalAlignment="Center"

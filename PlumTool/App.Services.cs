@@ -35,6 +35,7 @@ public partial class App
                 services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
                 services.AddSingleton<IActivationService, ActivationService>();
                 services.AddSingleton<IFilePickerService, FilePickerService>();
+                services.AddSingleton<IAppUpdateService, AppUpdateService>();
 
                 // 壁纸与背景渲染（直连官方静态壁纸 + 本地静态图片）
                 services.AddSingleton<IHoyoverseBackgroundService, HoyoverseBackgroundService>();
@@ -56,7 +57,7 @@ public partial class App
                 services.AddTransient<PluginViewModel>();
                 services.AddTransient<PluginPage>();
 
-                services.AddTransient<SettingsViewModel>();
+                services.AddSingleton<SettingsViewModel>();
                 services.AddTransient<SettingsPage>();
 
                 services.AddLogging(builder =>

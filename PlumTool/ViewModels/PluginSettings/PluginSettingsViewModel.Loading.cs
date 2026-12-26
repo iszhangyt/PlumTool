@@ -200,6 +200,7 @@ public partial class PluginSettingsViewModel
             }
 
             var request = new ConfigurationLoadRequest(_iniFile, _iniPath, _dllPath, _presetsDir,
+                GetCurrentPluginFolderName(), SelectedPlugin?.IsMainPlugin ?? true,
                 SelectedPluginIndex, IsLightweightMode, _isDevFeaturesEnabled, IsAutoCreatePresetEnabled);
             var snapshot = await Task.Run(() =>
             {
@@ -221,11 +222,7 @@ public partial class PluginSettingsViewModel
 
             if (!snapshot.Exists)
             {
-                PluginName = request.PluginIndex == 1
-                    ? "PluginSettings_FpsUnlockNotInstalled".GetLocalized()
-                    : request.LightweightMode
-                        ? "LightweightMode_LiteNotInstalled".GetLocalized()
-                        : "PluginSettings_FuFuPluginNotInstalled".GetLocalized();
+                PluginName = $"未找到 {SelectedPluginComboLabel} 配置文件";
                 PluginDescription = "PluginSettings_EnsurePluginDirConfigHint".GetLocalized();
                 return;
             }
@@ -450,7 +447,7 @@ public partial class PluginSettingsViewModel
 
             var rawName = section.Value.GetValueOrDefault("Name", section.Key);
             var fallbackName = rawName;
-            if (request.PluginIndex == 0)
+            if (request.IsMainPlugin)
             {
                 var key = $"Plugin_{section.Key}";
                 var localized = key.GetLocalized();
@@ -486,6 +483,8 @@ public partial class PluginSettingsViewModel
         string IniPath,
         string DllPath,
         string PresetsDirectory,
+        string PluginFolderName,
+        bool IsMainPlugin,
         int PluginIndex,
         bool LightweightMode,
         bool DeveloperFeatures,

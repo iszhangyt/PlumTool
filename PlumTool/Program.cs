@@ -16,6 +16,10 @@ public static class Program
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
     [STAThread]
     private static void Main(string[] args)
     {
@@ -48,6 +52,8 @@ public static class Program
         var mainInstance = AppInstance.FindOrRegisterForKey(instanceKey);
         if (!mainInstance.IsCurrent)
         {
+            // 将新启动实例的前台窗口权限正式移交给已运行的主实例，确保其可被系统允许置前显示
+            AllowSetForegroundWindow(mainInstance.ProcessId != 0 ? mainInstance.ProcessId : unchecked((uint)-1));
             var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
             mainInstance.RedirectActivationToAsync(activationArgs).AsTask().Wait();
             return;

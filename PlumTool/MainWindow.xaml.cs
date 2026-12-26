@@ -62,7 +62,7 @@ public sealed partial class MainWindow : WindowEx
 
     public Task InitializeWindowSizeAsync()
     {
-        Width = 1160;
+        Width = 1200;
         Height = 720;
         WindowManagerHelper.CenterWindowOnScreen(AppWindow, Width, Height);
         return Task.CompletedTask;

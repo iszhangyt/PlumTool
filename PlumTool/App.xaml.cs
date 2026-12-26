@@ -56,6 +56,6 @@ public partial class App : Application
 
     private void App_Activated(object sender, AppActivationArguments e)
     {
-        _mainDispatcherQueue?.TryEnqueue(() => MainWindow?.Activate());
+        _mainDispatcherQueue?.TryEnqueue(() => WindowManagerHelper.BringWindowToForeground(MainWindow));
     }
 }
